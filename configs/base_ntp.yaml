@@ -1,0 +1,47 @@
+# Phase 1A — Base Next-Token Prediction (NTP) Configuration
+# Locked fair-control settings shared across Base NTP, Standard MTP, and Seq-MTP.
+
+experiment:
+  name: "base_ntp"
+  phase: "phase1"
+  seed: 42
+  output_dir: "results/phase1/base_ntp_seed42"
+  checkpoint_dir: "checkpoints/phase1/base_ntp_seed42"
+
+model:
+  type: "base_ntp"
+  pretrained_name: "HuggingFaceTB/SmolLM2-135M"
+  local_model_dir: "data/pretrained/SmolLM2-135M"
+  tie_word_embeddings: true
+
+data:
+  dataset_repo: "Salesforce/wikitext"
+  dataset_config: "wikitext-103-raw-v1"
+  cache_dir: "data/wikitext103_smollm2"
+  manifest_path: "results/data_manifest.json"
+  seq_len: 512
+  split_seed: 42
+  # 32,000 blocks x 512 tokens = 16,384,000 train tokens (supports single-pass up to 2,000 steps)
+  max_train_blocks: 32000
+  num_workers: 0
+
+training:
+  # Effective batch size = micro_batch_size (4) * grad_accum_steps (4) = 16 sequences = 8,192 tokens/step
+  micro_batch_size: 4
+  eval_batch_size: 4
+  grad_accum_steps: 4
+  # Locked after Phase 1A smoke test (~8,600 tok/s, 5,081 MB peak VRAM on RTX 5070):
+  # 800 steps x 8,192 tokens = 6,553,600 tokens (~12.5 min/run on RTX 5070, ~25 min on T4; strictly single-pass)
+  max_steps: 800
+  warmup_steps: 50
+  backbone_lr: 5.0e-5
+  head_lr: 2.0e-4
+  min_lr_ratio: 0.1
+  weight_decay: 0.01
+  betas: [0.9, 0.95]
+  max_grad_norm: 1.0
+  eval_every_steps: 100
+  log_every_steps: 25
+  precision: "auto" # auto -> bf16 on RTX 5070 / Ampere+, fp16 + GradScaler on T4
+  gradient_checkpointing: false
+  save_checkpoints: true

@@ -1,0 +1,65 @@
+{
+  "dataset_repo": "Salesforce/wikitext",
+  "dataset_config": "wikitext-103-raw-v1",
+  "dataset_revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "pretrained_tokenizer": "HuggingFaceTB/SmolLM2-135M",
+  "vocab_size": 49152,
+  "eos_token_id": 0,
+  "pad_token_id": 0,
+  "seq_len": 512,
+  "split_seed": 42,
+  "max_train_blocks": 32000,
+  "raw_files": {
+    "train": [
+      {
+        "repo_path": "wikitext-103-raw-v1/train-00000-of-00002.parquet",
+        "sha256": "74da360f23826045b3e6ac6375411fdb15f003030aa74f2596ed08b857cb9212"
+      },
+      {
+        "repo_path": "wikitext-103-raw-v1/train-00001-of-00002.parquet",
+        "sha256": "ba090ac30dbf5461e8dcbdd1a1b8e6f3cf9c2c756d64f0c1220450acd514f720"
+      }
+    ],
+    "validation": [
+      {
+        "repo_path": "wikitext-103-raw-v1/validation-00000-of-00001.parquet",
+        "sha256": "204929b7ff9d6184953f867dedb860e40aa69c078fc1e54b3baaa8fb28511c4c"
+      }
+    ],
+    "test": [
+      {
+        "repo_path": "wikitext-103-raw-v1/test-00000-of-00001.parquet",
+        "sha256": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91"
+      }
+    ]
+  },
+  "splits": {
+    "train": {
+      "path": "data/wikitext103_smollm2/train_blocks.npy",
+      "sha256": "37a31ebf95bd61b6fe791c152285a721bd6cf17146dcbf72deda272a7150cee5",
+      "total_articles_in_corpus": 29444,
+      "articles_used": 3865,
+      "raw_tokens_scanned": 16387315,
+      "num_blocks": 32000,
+      "num_tokens": 16384000
+    },
+    "validation": {
+      "path": "data/wikitext103_smollm2/val_blocks.npy",
+      "sha256": "9dff769624f3f63623d53c67111343c264828bd6b88e277259ef071f60df190d",
+      "total_articles_in_corpus": 60,
+      "articles_used": 60,
+      "raw_tokens": 265743,
+      "num_blocks": 519,
+      "num_tokens": 265728
+    },
+    "test": {
+      "path": "data/wikitext103_smollm2/test_blocks.npy",
+      "sha256": "b278eacd8014fbc00627ee8f38f6a7d37a624e1b7daea6a186440f2863392ced",
+      "total_articles_in_corpus": 62,
+      "articles_used": 62,
+      "raw_tokens": 302010,
+      "num_blocks": 589,
+      "num_tokens": 301568
+    }
+  }
+}

@@ -1,0 +1,134 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\title{Controlled Implementation and Empirical Analysis of Multi-Token Prediction on SmolLM2-135M, with a Causal Sequential Improvement Proposal (Phase 1 Draft)}
+
+\author{\IEEEauthorblockN{AIE417 Project Team}
+\IEEEauthorblockA{Selected Topics in AI (AIE417), Alamein International University\\
+Phase 1 Technical Checkpoint (Week 11)}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Multi-Token Prediction (MTP) augments a causal language model trunk with $k \ge 2$ output heads that jointly forecast future tokens $x_{t+1}, \dots, x_{t+k}$. In Phase 1 of this project, we construct a reproducible, fair-control experimental pipeline using \texttt{SmolLM2-135M} on locked \texttt{WikiText-103-raw-v1} splits, implement a Base Next-Token Prediction (NTP) baseline and a Standard Parallel MTP ($k=4$) model with memory-safe checkpointed head loss, verify exact target shifting, padding/tail masking, gradient flow, and zero-weight parity across a 9-test \texttt{pytest} suite, and execute a matched 800-step (6.55M-token) GPU comparison. Standard Parallel MTP adds only 1.48\% parameters (+1.99M), +136.9~MB allocated VRAM, and $1.23\times$ training time, yet trails Base NTP by +1.01 test perplexity on Head~1 (17.48 vs.\ 16.47) while future-horizon Top-1 accuracy collapses from 44.61\% ($t+1$) to 17.15\% ($t+2$), 10.58\% ($t+3$), and 7.93\% ($t+4$). Motivated directly by this empirical bottleneck, we propose Causal Sequential MTP (\texttt{Seq-MTP}) for Phase~2 and pre-register a strictly leak-free free-running evaluation protocol and two parameter-controlled ablations.
+\end{abstract}
+
+\section{Introduction}
+Autoregressive language models trained via Next-Token Prediction (NTP) optimize $P(x_{t+1} \mid x_{\le t})$ exclusively. Multi-Token Prediction (MTP)~\cite{gloeckle2024mtp,stern2018blockwise,qi2020prophetnet} attaches $k$ output heads to a shared Transformer trunk so each position $t$ jointly predicts $(x_{t+1}, \dots, x_{t+k})$. While large-scale MTP (7B--13B parameters) improves reasoning and enables self-speculative drafting~\cite{gloeckle2024mtp,cai2024medusa}, small-scale models face trunk capacity contention and severe multi-modal uncertainty when predicting $x_{t+2 \dots t+k}$ in parallel without conditioning on intermediate tokens~\cite{li2024eagle,deepseek2024v3}.
+
+This Phase~1 report documents: (i) our deterministic data pipeline and matched experimental controls, (ii) our verified Standard Parallel MTP ($k=4$) implementation, (iii) controlled Base NTP vs.\ Standard MTP empirical measurements, and (iv) our research-backed Phase~2 improvement proposal (\texttt{Seq-MTP}).
+
+\section{Experimental Setup \& Controls}
+Base NTP and Standard MTP share the exact same backbone initialization, tokenizer, packed splits, step budget, optimizer policy, and unified Head-1 evaluator:
+\begin{itemize}
+    \item \textbf{Backbone:} \texttt{HuggingFaceTB/SmolLM2-135M}~\cite{allal2025smollm2} (30 layers, $d=576$, GQA, RoPE, SwiGLU, $V=49{,}152$, tied embeddings, $134{,}515{,}008$ parameters).
+    \item \textbf{Dataset (\texttt{results/data\_manifest.json}):} \texttt{WikiText-103-raw-v1}~\cite{merity2017pointer} (Hub revision \texttt{b08601e0}), segmented into complete articles delimited by \texttt{<eos>} and packed into blocks of length $L=512$: Train = 32,000 blocks (16.384M tokens from 3,865 uniformly sampled articles, \texttt{split\_seed=42}), Official Validation = 519 blocks (265,728 tokens; 265,209 valid Head-1 pairs), Official Test = 589 blocks (301,568 tokens; 300,979 valid Head-1 pairs).
+    \item \textbf{Matched Compute Budget:} 800 optimizer steps, \texttt{micro\_batch\_size=4}, \texttt{grad\_accum\_steps=4} (effective batch 16 = 8,192 tokens/step; 6,553,600 single-pass tokens), AdamW ($\beta_1=0.9, \beta_2=0.95$, weight decay 0.01, grad clip 1.0), \texttt{backbone\_lr}=$5\times 10^{-5}$, \texttt{head\_lr}=$2\times 10^{-4}$, 50-step linear warmup, cosine decay to $0.1\times\text{lr}$, seed 42, auto-detected \texttt{bfloat16} (falling back to \texttt{float16+GradScaler} on T4).
+    \item \textbf{Hardware:} NVIDIA GeForce RTX 5070 Laptop GPU (8,124~MB VRAM, CUDA 12.8, PyTorch 2.11.0). Peak reserved VRAM stays below 5.72~GB, guaranteeing feasibility on free 16~GB Colab/Kaggle T4 GPUs.
+\end{itemize}
+
+\section{Standard MTP Method \& Verification}
+Let $h = f_\theta(x_{0:L-1}) \in \mathbb{R}^{B \times L \times d}$ denote \texttt{last\_hidden\_state} from SmolLM2's backbone (already normalized by the backbone's final \texttt{RMSNorm}) and $W_U \in \mathbb{R}^{V \times d}$ denote the shared tied unembedding matrix:
+\begin{align}
+z_t^{(1)} &= W_U h_t \quad \text{(Head 1; no double-norm)}, \\
+h_t^{(i)} &= \text{RMSNorm}_{\text{out},i}\!\left(h_t + W_{2,i}\,\text{SiLU}(W_{1,i}\,\text{RMSNorm}_{\text{in},i}(h_t))\right), \\
+z_t^{(i)} &= W_U h_t^{(i)}, \quad i \in \{2,3,4\}.
+\end{align}
+For each offset $i \in \{1,\dots,4\}$, source logits $z_{b,t}^{(i)}$ ($t \in \{0,\dots,L-1-i\}$) predict $x_{b,t+i}$ under valid-position mask $v_{b,t}^{(i)} = m_{b,t}\cdot m_{b,t+i}$ (mapping tail and padded pairs to \texttt{ignore\_index=-100}):
+\begin{equation}
+\mathcal{L}_i = \frac{\sum_{b,t} v_{b,t}^{(i)}\,\text{CE}(z_{b,t}^{(i)}, x_{b,t+i})}{\max(1, \sum_{b,t} v_{b,t}^{(i)})}, \qquad \mathcal{L}_{\text{MTP}} = \sum_{i=1}^{4} \tilde{w}_i \mathcal{L}_i,
+\end{equation}
+with normalized decaying weights $\tilde{w} = [0.5333, 0.2667, 0.1333, 0.0667]$ from $w = [1.0, 0.5, 0.25, 0.125]$. To avoid stacking a $[k, B, L, V]$ logits tensor, each head's \texttt{lm\_head}+CE is computed sequentially with non-reentrant activation checkpointing~\cite{gloeckle2024mtp}, preserving exact gradients while adding only +136.9~MB allocated VRAM.
+
+All 9 automated unit tests (\texttt{pytest -v}) pass in 9.72~s, confirming: (1) exact shifted targets for $i=1\dots 4$, (2) exact zero loss perturbation and zero gradient on tail and padded positions, (3) non-zero finite gradients across backbone and all 4 heads, (4) bit-identical gradients between checkpointed and uncheckpointed head loss, and (5) exact logit, loss, and backbone-gradient parity between \texttt{StandardMTP(w=[1,0,0,0])} and \texttt{BaseNTP}.
+
+\section{Phase 1 Empirical Results}
+Table~\ref{tab:phase1} summarizes our unified Head-1 evaluation (\texttt{scripts/phase1\_compare.py}), and Table~\ref{tab:perhead} breaks down Standard MTP across horizons $i=1\dots 4$. Figs.~\ref{fig:curves}--\ref{fig:compute} visualize learning dynamics, horizon collapse, and compute/memory overhead.
+
+\begin{table}[t]
+\centering
+\caption{Matched 800-Step Comparison on WikiText-103-raw-v1 (Seed 42, Unified Head-1 Evaluation)}
+\label{tab:phase1}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lccc}
+\toprule
+\textbf{Metric} & \textbf{Base NTP ($k=1$)} & \textbf{Std.\ MTP ($k=4$)} & \textbf{Delta} \\
+\midrule
+Parameters & 134,515,008 & 136,509,120 & +1.48\% \\
+Step-0 Val PPL & 21.9479 & 21.9479 & 0.0000 \\
+Val Loss / PPL & \textbf{2.8429} / \textbf{17.16} & 2.8997 / 18.17 & +0.0568 / +1.00 \\
+Val Top-1 Acc & \textbf{44.77\%} & 44.03\% & $-$0.74 pp \\
+Test Loss / PPL & \textbf{2.8016} / \textbf{16.47} & 2.8611 / 17.48 & +0.0595 / +1.01 \\
+Test Top-1 Acc & \textbf{45.40\%} & 44.61\% & $-$0.78 pp \\
+Train Time (s) & \textbf{749.87} & 924.31 & $1.23\times$ \\
+Throughput (tok/s) & \textbf{8,739.7} & 7,090.3 & $-$18.9\% \\
+Peak VRAM Alloc/Res (MB) & \textbf{5078 / 5356} & 5215 / 5714 & +137 / +358 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Standard MTP Per-Head Diagnostics (Step 800, Official Splits)}
+\label{tab:perhead}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Horizon} & \textbf{Val Loss} & \textbf{Val Top-1} & \textbf{Test Loss} & \textbf{Test Top-1} \\
+\midrule
+Head 1 ($t+1$) & 2.8997 & 44.03\% & 2.8611 & 44.61\% \\
+Head 2 ($t+2$) & 5.4583 & 17.22\% & 5.4839 & 17.15\% \\
+Head 3 ($t+3$) & 6.2528 & 10.74\% & 6.2878 & 10.58\% \\
+Head 4 ($t+4$) & 6.5700 & 7.96\% & 6.6106 & 7.93\% \\
+\midrule
+Mean Future ($i=2..4$) & -- & 11.97\% & -- & 11.89\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../results/phase1/figures/fig1_val_curves.pdf}
+\caption{Validation Head-1 cross-entropy loss and perplexity across steps 0--800.}
+\label{fig:curves}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../results/phase1/figures/fig2_horizon_degradation.pdf}
+\caption{Standard parallel MTP loss surge and Top-1 accuracy collapse at horizons $i \ge 2$, empirically demonstrating multi-modal feature uncertainty.}
+\label{fig:horizon}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../results/phase1/figures/fig3_compute_memory.pdf}
+\caption{Training time, throughput, and peak GPU VRAM comparison under checkpointed sequential head loss.}
+\label{fig:compute}
+\end{figure}
+
+\subsection{Analysis of Limitations}
+Standard MTP trails Base NTP by +1.01 test PPL on Head~1 due to three compounding factors: (1) small-model trunk capacity contention at $d=576$ (consistent with small-scale trends in~\cite{gloeckle2024mtp}), (2) cold-start gradient noise from auxiliary heads initializing at CE 7.60--8.54, and (3) normalized weighting ($\tilde{w}_1 = 0.5333$) diverting 46.7\% of gradient budget to higher-entropy horizons. Crucially, Table~\ref{tab:perhead} shows an 82\% relative collapse in Top-1 accuracy from Head~1 (44.61\%) to Head~4 (7.93\%) because independent parallel heads ignore $P(x_{t+i} \mid x_{\le t}, x_{t+1:t+i-1})$.
+
+\section{Phase 2 Proposal: Causal Sequential MTP (\texttt{Seq-MTP})}
+Inspired by DeepSeek-V3~\cite{deepseek2024v3} and EAGLE~\cite{li2024eagle}, we replace independent parallel heads ($i \ge 2$) with a causal sequential chain fusing depth $i-1$'s hidden state with the shared embedding of the preceding token $x_{t+i-1}$:
+\begin{align}
+u_t^{(i)} &= W_{\text{proj},i}\!\Big(\big[\text{RMSNorm}(h_t^{(i-1)});\,\text{RMSNorm}(\text{Emb}(x_{t+i-1}))\big]\Big), \\
+h_t^{(i)} &= \text{MTPBlock}_i(u_t^{(i)}), \qquad z_t^{(i)} = W_U h_t^{(i)},
+\end{align}
+where $\text{MTPBlock}_i$ is strictly the same position-wise \texttt{MTPResidualBlock} used in Standard MTP (preserving KV-cache-free head inference).
+
+\textbf{Pre-Registered Fair Evaluation:} Teacher-forced \texttt{Seq-MTP} Head 2--4 accuracy will \emph{never} be compared head-to-head against Standard MTP. Our primary target metrics are (1) \textbf{Free-Running (Autoregressive-Draft) Mean Future-Horizon Top-1 Accuracy} (feeding each depth the model's own predicted $\hat{x}_{t+i-1}$) and (2) \textbf{Mean Self-Speculative Acceptance Length ($\tau$)}, with Head-1 test PPL as guardrail, evaluated across 3 seeds (\texttt{42, 123, 456}) under the locked 800-step budget. Two focused ablations will isolate mechanism vs.\ parameters: (a) \emph{Parameter-Matched No-Conditioning Control} (zeroing $\text{Emb}(x_{t+i-1})$ while preserving $W_{\text{proj},i}$ and $\text{MTPBlock}_i$), and (b) \emph{Weight-Tied Recurrent Control} (sharing one module across $i=2,3,4$ with $\sim 3\times$ fewer extra parameters).
+
+\section{Code Attribution \& AI Disclosure}
+Pretrained weights (\texttt{SmolLM2-135M}) and \texttt{WikiText-103-raw-v1} are reused unmodified via PyTorch and Hugging Face. All MTP modules, losses, tests, and evaluation scripts were implemented from scratch following~\cite{gloeckle2024mtp,deepseek2024v3,li2024eagle,cai2024medusa}. Google Antigravity assisted with code scaffolding, unit tests, plotting, and LaTeX drafting; all experimental decisions were human-approved and every reported number originates programmatically from logged GPU runs (see \texttt{docs/AI\_DISCLOSURE.md}).
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,215 @@
+{
+  "environment": {
+    "timestamp_utc": "2026-11-21T19:53:07.795373+00:00",
+    "python_version": "3.14.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "transformers_version": "5.3.0",
+    "numpy_version": "2.4.2",
+    "cuda_available": true,
+    "git_commit": null,
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "total_memory_mb": 8123.75,
+      "compute_capability": "12.0",
+      "multi_processor_count": 36,
+      "bf16_supported": true
+    }
+  },
+  "amp_dtype": "torch.bfloat16",
+  "dataset": {
+    "repo": "Salesforce/wikitext",
+    "config": "wikitext-103-raw-v1",
+    "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+    "seq_len": 512,
+    "val_valid_head1_tokens": 265209,
+    "test_valid_head1_tokens": 300979
+  },
+  "models": {
+    "base_ntp": {
+      "config_path": "configs/base_ntp.yaml",
+      "checkpoint_path": "checkpoints/phase1/base_ntp_seed42/best.pt",
+      "checkpoint_step": 800,
+      "parameters": {
+        "total": 134515008,
+        "trainable": 134515008,
+        "backbone_total": 134515008,
+        "mtp_head_total": 0,
+        "overhead_pct_vs_base": 0.0
+      },
+      "compute_telemetry": {
+        "max_steps": 800,
+        "tokens_per_step": 8192,
+        "total_tokens_trained": 6553600,
+        "epochs_completed_approx": 0.4,
+        "train_wall_time_sec": 749.868,
+        "total_wall_time_with_eval_sec": 840.496,
+        "ms_per_step": 937.34,
+        "tokens_per_sec": 8739.67,
+        "peak_vram_allocated_mb": 5078.49,
+        "peak_vram_reserved_mb": 5356.0
+      },
+      "step0_validation": {
+        "loss": 3.088673,
+        "perplexity": 21.9479,
+        "top1_accuracy": 0.420476,
+        "valid_tokens": 265209,
+        "eval_time_sec": 26.683,
+        "per_head_loss": {
+          "head_1": 3.088673
+        }
+      },
+      "unified_validation": {
+        "loss": 2.842868,
+        "perplexity": 17.1649,
+        "top1_accuracy": 0.447749,
+        "valid_tokens": 265209,
+        "eval_time_sec": 25.284,
+        "per_head_loss": {
+          "head_1": 2.842868
+        },
+        "per_head_ppl": {
+          "head_1": 17.1649
+        },
+        "per_head_top1_accuracy": {
+          "head_1": 0.447749
+        },
+        "per_head_valid_tokens": {
+          "head_1": 265209
+        }
+      },
+      "unified_test": {
+        "loss": 2.801576,
+        "perplexity": 16.4706,
+        "top1_accuracy": 0.453955,
+        "valid_tokens": 300979,
+        "eval_time_sec": 11.281,
+        "per_head_loss": {
+          "head_1": 2.801576
+        },
+        "per_head_ppl": {
+          "head_1": 16.4706
+        },
+        "per_head_top1_accuracy": {
+          "head_1": 0.453955
+        },
+        "per_head_valid_tokens": {
+          "head_1": 300979
+        }
+      }
+    },
+    "std_mtp": {
+      "config_path": "configs/std_mtp.yaml",
+      "checkpoint_path": "checkpoints/phase1/std_mtp_seed42/best.pt",
+      "checkpoint_step": 800,
+      "parameters": {
+        "total": 136509120,
+        "trainable": 136509120,
+        "backbone_total": 134515008,
+        "mtp_head_total": 1994112,
+        "overhead_pct_vs_base": 1.4824
+      },
+      "compute_telemetry": {
+        "max_steps": 800,
+        "tokens_per_step": 8192,
+        "total_tokens_trained": 6553600,
+        "epochs_completed_approx": 0.4,
+        "train_wall_time_sec": 924.305,
+        "total_wall_time_with_eval_sec": 1027.641,
+        "ms_per_step": 1155.38,
+        "tokens_per_sec": 7090.3,
+        "peak_vram_allocated_mb": 5215.43,
+        "peak_vram_reserved_mb": 5714.0
+      },
+      "step0_validation": {
+        "loss": 3.088673,
+        "perplexity": 21.9479,
+        "top1_accuracy": 0.420476,
+        "valid_tokens": 265209,
+        "eval_time_sec": 29.108,
+        "per_head_loss": {
+          "head_1": 3.088673,
+          "head_2": 7.601545,
+          "head_3": 8.464647,
+          "head_4": 8.536464
+        }
+      },
+      "unified_validation": {
+        "loss": 2.899677,
+        "perplexity": 18.1683,
+        "top1_accuracy": 0.440343,
+        "valid_tokens": 265209,
+        "eval_time_sec": 13.493,
+        "per_head_loss": {
+          "head_1": 2.899677,
+          "head_2": 5.458329,
+          "head_3": 6.252779,
+          "head_4": 6.570024
+        },
+        "per_head_ppl": {
+          "head_1": 18.1683,
+          "head_2": 234.7049,
+          "head_3": 519.4542,
+          "head_4": 713.3867
+        },
+        "per_head_top1_accuracy": {
+          "head_1": 0.440343,
+          "head_2": 0.172198,
+          "head_3": 0.107358,
+          "head_4": 0.07962
+        },
+        "per_head_valid_tokens": {
+          "head_1": 265209,
+          "head_2": 264690,
+          "head_3": 264171,
+          "head_4": 263652
+        },
+        "mean_future_head_top1_accuracy": 0.119725
+      },
+      "unified_test": {
+        "loss": 2.861077,
+        "perplexity": 17.4803,
+        "top1_accuracy": 0.446108,
+        "valid_tokens": 300979,
+        "eval_time_sec": 15.609,
+        "per_head_loss": {
+          "head_1": 2.861077,
+          "head_2": 5.483929,
+          "head_3": 6.287843,
+          "head_4": 6.610559
+        },
+        "per_head_ppl": {
+          "head_1": 17.4803,
+          "head_2": 240.791,
+          "head_3": 537.9914,
+          "head_4": 742.8983
+        },
+        "per_head_top1_accuracy": {
+          "head_1": 0.446108,
+          "head_2": 0.171517,
+          "head_3": 0.105807,
+          "head_4": 0.079342
+        },
+        "per_head_valid_tokens": {
+          "head_1": 300979,
+          "head_2": 300390,
+          "head_3": 299801,
+          "head_4": 299212
+        },
+        "mean_future_head_top1_accuracy": 0.118889
+      }
+    }
+  },
+  "deltas_std_mtp_minus_base_ntp": {
+    "val_loss": 0.056809,
+    "val_ppl": 1.0034,
+    "val_top1_acc_pct": -0.7406,
+    "test_loss": 0.059501,
+    "test_ppl": 1.0097,
+    "test_top1_acc_pct": -0.7847,
+    "train_time_ratio": 1.2326,
+    "peak_vram_alloc_delta_mb": 136.94,
+    "peak_vram_res_delta_mb": 358.0
+  }
+}
