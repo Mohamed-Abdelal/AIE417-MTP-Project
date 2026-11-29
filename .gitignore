@@ -10,8 +10,9 @@ __pycache__/
 venv/
 
 # Large binary artifacts & cached data (reproducible via scripts)
-data/
-checkpoints/
+# Anchored to repo root so src/data/ remains tracked in Git!
+/data/
+/checkpoints/
 *.pt
 *.pth
 *.safetensors
