@@ -207,14 +207,14 @@ def make_fig0_architecture_and_masking(out_dir: Path) -> None:
     ax2.legend(handles=leg_handles, loc="upper center", bbox_to_anchor=(0.5, -0.04), ncol=1, frameon=False, fontsize=7.3)
 
     fig.subplots_adjust(left=0.02, right=0.98, top=0.86, bottom=0.14)
-    fig.savefig(out_dir / "fig0_architecture_pipeline.png", dpi=300, bbox_inches="tight")
-    fig.savefig(out_dir / "fig0_architecture_pipeline.pdf", bbox_inches="tight")
+    fig.savefig(out_dir / "fig0_architecture_pipeline.png", dpi=300, bbox_inches="tight", pad_inches=0.14)
+    fig.savefig(out_dir / "fig0_architecture_pipeline.pdf", bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 
 def make_fig4_pipeline_and_checkpointing(out_dir: Path) -> None:
     """Two-tier diagram: (a) End-to-End Controlled Experimental Pipeline, (b) Memory-Safe Checkpointed Head Loss."""
-    fig, axes = plt.subplots(2, 1, figsize=(10.6, 4.3), dpi=300, gridspec_kw={"height_ratios": [1.0, 1.15], "hspace": 0.28})
+    fig, axes = plt.subplots(2, 1, figsize=(10.6, 4.55), dpi=300, gridspec_kw={"height_ratios": [1.0, 1.15], "hspace": 0.32})
 
     # ------------------------------------------------------------------
     # Top Panel: End-to-End Controlled Phase 1 Pipeline
@@ -223,7 +223,7 @@ def make_fig4_pipeline_and_checkpointing(out_dir: Path) -> None:
     ax.set_xlim(0, 1.0)
     ax.set_ylim(0, 1.0)
     ax.axis("off")
-    ax.set_title("(a) End-to-End Fair-Control Experimental Pipeline (Locked Across All Models)", fontweight="bold", pad=6)
+    ax.set_title("(a) End-to-End Fair-Control Experimental Pipeline (Locked Across All Models)", fontweight="bold", pad=10)
 
     w = 0.168
     xs = [0.01, 0.213, 0.416, 0.619, 0.822]
@@ -267,9 +267,9 @@ def make_fig4_pipeline_and_checkpointing(out_dir: Path) -> None:
     _arrow(ax2, 0.572, 0.28, 0.605, 0.28, color="#1d4ed8")
     _arrow(ax2, 0.750, 0.28, 0.785, 0.28, color="#15803d")
 
-    fig.subplots_adjust(left=0.02, right=0.98, top=0.92, bottom=0.04)
-    fig.savefig(out_dir / "fig4_pipeline_and_checkpointing.png", dpi=300, bbox_inches="tight")
-    fig.savefig(out_dir / "fig4_pipeline_and_checkpointing.pdf", bbox_inches="tight")
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.04)
+    fig.savefig(out_dir / "fig4_pipeline_and_checkpointing.png", dpi=300, bbox_inches="tight", pad_inches=0.18)
+    fig.savefig(out_dir / "fig4_pipeline_and_checkpointing.pdf", bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
 
 

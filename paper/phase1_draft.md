@@ -61,6 +61,8 @@ Materializing a `[k, B, L, V]` logits tensor across $k=4, V=49{,}152$ would cons
 
 ### 3.4 Mandatory Unit Test Verification (`pytest -v`: `9/9 PASSED`)
 
+#### Table I: Summary of Mandatory Automated Verification Suite (`9/9 PASSED`)
+
 | Verification Property | Assertion Verified in `pytest` |
 | :--- | :--- |
 | **Base NTP HF Parity** | Logits & loss match `AutoModelForCausalLM` within `< 1e-6` (proves no double-norm) |
@@ -77,7 +79,7 @@ Materializing a `[k, B, L, V]` logits tensor across $k=4, V=49{,}152$ would cons
 
 Both saved `best.pt` checkpoints (step 800) were evaluated using the exact same unified evaluator (`scripts/phase1_compare.py`, logged in `results/phase1/phase1_comparison.json`):
 
-### Table 1: Matched 800-Step Comparison on WikiText-103-raw-v1 (Seed `42`, Head 1)
+### Table II: Matched 800-Step Comparison on WikiText-103-raw-v1 (Seed `42`, Unified Head-1 Evaluation)
 
 | Metric | Base NTP ($k=1$) | Standard MTP ($k=4$, Head 1) | Delta (MTP $-$ Base) |
 | :--- | :---: | :---: | :---: |
@@ -93,7 +95,7 @@ Both saved `best.pt` checkpoints (step 800) were evaluated using the exact same 
 | **Throughput (`bf16`)** | **`8,739.7 tok/s`** | `7,090.3 tok/s` | `-18.9%` |
 | **Peak VRAM (Alloc / Reserved)** | **`5,078.5 / 5,356.0 MB`** | `5,215.4 / 5,714.0 MB` | `+136.9 / +358.0 MB` |
 
-### Table 2: Standard MTP Per-Head Diagnostic Breakdown (Step 800, Official Splits)
+### Table III: Standard MTP Per-Head Diagnostics (Step 800, Official Splits)
 
 | Head (Offset) | Val Loss | Val PPL | Val Top-1 Acc | Val Valid Tokens | Test Loss | Test PPL | Test Top-1 Acc | Test Valid Tokens |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -118,7 +120,7 @@ Both saved `best.pt` checkpoints (step 800) were evaluated using the exact same 
    - **Cold-Start Auxiliary Gradient Noise:** At step 0, randomly initialized heads 2–4 exhibit very high cross-entropy (`7.60`, `8.46`, `8.54`), injecting high-variance gradients into the pretrained trunk during early adaptation.
    - **Normalized Head-1 Gradient Scaling:** Normalizing `[1.0, 0.5, 0.25, 0.125]` sets $\tilde{w}_1 = 0.5333$, devoting `46.67%` of total objective weight to harder future horizons within a fixed 800-step budget.
 2. **Severe Future-Horizon Accuracy Collapse (`44.61% -> 7.93%`):**
-   - Table 2 exposes the fundamental structural flaw of parallel MTP: predicting $x_{t+2}, x_{t+3}, x_{t+4}$ independently from $h_t$ ignores the conditional chain $P(x_{t+i} \mid x_{\le t}, x_{t+1:t+i-1})$. Without knowing which token was selected at $t+1$, Head 2 averages over all plausible continuations (multi-modal feature uncertainty; Li et al., 2024), collapsing test Top-1 accuracy to `17.15%` at $t+2$ and `7.93%` at $t+4$ (mean future-horizon accuracy `11.89%`).
+   - Table III and Figure 4 expose the fundamental structural flaw of parallel MTP: predicting $x_{t+2}, x_{t+3}, x_{t+4}$ independently from $h_t$ ignores the conditional chain $P(x_{t+i} \mid x_{\le t}, x_{t+1:t+i-1})$. Without knowing which token was selected at $t+1$, Head 2 averages over all plausible continuations (multi-modal feature uncertainty; Li et al., 2024), collapsing test Top-1 accuracy to `17.15%` at $t+2$ and `7.93%` at $t+4$ (mean future-horizon accuracy `11.89%`).
 
 ---
 
@@ -142,6 +144,8 @@ where $W_{\text{proj}, i} \in \mathbb{R}^{d \times 2d}$ projects the concatenate
 - **Pre-Registered Primary Target Metrics (Apples-to-Apples, 3 Seeds: `42, 123, 456`):**
   1. **Free-Running (Autoregressive-Draft) Mean Future-Horizon Top-1 Accuracy** (average across heads $i \in \{2, 3, 4\}$ when depth $i$ receives the model's own greedy prediction $\hat{x}_{t+i-1} = \arg\max z_t^{(i-1)}$).
   2. **Mean Self-Speculative Acceptance Length ($\tau \in [1, 4]$):** Average consecutive tokens verified per target forward pass under greedy self-speculative decoding, with Head-1 Test PPL as guardrail.
+
+#### Table IV: Planned Phase 2 Controlled Ablations Isolating Mechanism vs. Parameters
 
 | Planned Variant | Architectural Delta | Scientific Question Isolated |
 | :--- | :--- | :--- |

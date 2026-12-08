@@ -22,7 +22,7 @@ Multi-Token Prediction (MTP) augments a causal language model trunk with $k \ge 
 \section{Introduction}
 Autoregressive language models trained via Next-Token Prediction (NTP) optimize $P(x_{t+1} \mid x_{\le t})$ exclusively. Multi-Token Prediction (MTP)~\cite{gloeckle2024mtp,stern2018blockwise,qi2020prophetnet} attaches $k$ output heads to a shared Transformer trunk so each position $t$ jointly predicts $(x_{t+1}, \dots, x_{t+k})$. While large-scale MTP (7B--13B parameters) improves reasoning and enables self-speculative drafting~\cite{gloeckle2024mtp,cai2024medusa}, small-scale models face trunk capacity contention and severe multi-modal uncertainty when predicting $x_{t+2 \dots t+k}$ in parallel without conditioning on intermediate tokens~\cite{li2024eagle,deepseek2024v3}.
 
-This Phase~1 report documents: (i)~our deterministic data pipeline and locked experimental controls (Fig.~\ref{fig:pipeline}), (ii)~our verified Standard Parallel MTP ($k=4$) architecture and masking formulation (Fig.~\ref{fig:arch}), (iii)~controlled Base NTP vs.\ Standard MTP empirical measurements, and (iv)~our research-backed Phase~2 improvement proposal (\texttt{Seq-MTP}) with pre-registered anti-leakage metrics and controlled ablations.
+This Phase~1 report documents: (i) our deterministic data pipeline and locked experimental controls (Fig.~\ref{fig:pipeline}), (ii) our verified Standard Parallel MTP ($k=4$) architecture and masking formulation (Fig.~\ref{fig:arch}), (iii) controlled Base NTP vs.\ Standard MTP empirical measurements, and (iv) our research-backed Phase~2 improvement proposal (\texttt{Seq-MTP}) with pre-registered anti-leakage metrics and controlled ablations.
 
 \begin{figure*}[t]
 \centering

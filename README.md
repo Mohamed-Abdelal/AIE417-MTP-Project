@@ -176,9 +176,9 @@ flowchart LR
 │       ├── phase1_comparison.json    # Unified standalone Head-1 + per-head comparison
 │       ├── base_ntp_seed42/          # Per-step train_history.csv, eval_history.csv, metrics.json
 │       ├── std_mtp_seed42/           # Per-step train_history.csv, eval_history.csv, metrics.json
-│       └── figures/                  # fig1_val_curves, fig2_horizon_degradation, fig3_compute_memory (.png/.pdf)
+│       └── figures/                  # fig0_architecture_pipeline, fig1..fig3 plots, fig4_pipeline_and_checkpointing (.png/.pdf)
 ├── paper/
-│   ├── phase1_draft.pdf              # Compiled 3-page IEEE two-column Phase 1 paper
+│   ├── phase1_draft.pdf              # Compiled 4-page IEEE two-column Phase 1 paper
 │   ├── phase1_draft.tex              # IEEEtran LaTeX source
 │   ├── phase1_draft.md               # Markdown mirror of Phase 1 draft
 │   └── references.bib                # Verified BibTeX references
@@ -221,8 +221,9 @@ python -u scripts/train.py --config configs/std_mtp.yaml --summary_copy results/
 # 6. Run unified standalone evaluation parity check across both saved best.pt checkpoints
 python -u scripts/phase1_compare.py
 
-# 7. Regenerate all 3 Phase 1 figures programmatically from logged JSON/CSV files
+# 7. Regenerate all 5 Phase 1 empirical plots & architecture/pipeline diagrams programmatically
 python -u scripts/make_phase1_plots.py
+python -u scripts/make_phase1_diagrams.py
 ```
 
 ---
